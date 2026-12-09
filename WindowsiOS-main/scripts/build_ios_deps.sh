@@ -38,6 +38,7 @@ export CPPFLAGS="-arch $ARCH -isysroot $SDKROOT -I$PREFIX/include $CFLAGS_TARGET
 export OBJCFLAGS="$CFLAGS"
 export LDFLAGS="-arch $ARCH -isysroot $SDKROOT -L$PREFIX/lib $CFLAGS_TARGET"
 
+export PYTHON="$(command -v python3 || echo /usr/bin/python3)"
 export PKG_CONFIG="$(command -v pkg-config)"
 export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig:$PREFIX/share/pkgconfig"
 unset PKG_CONFIG_PATH
@@ -93,7 +94,7 @@ ranlib = ['$RANLIB']
 strip = ['$STRIP', '-x']
 pkg-config = ['$PKG_CONFIG']
 pkgconfig = ['$PKG_CONFIG']
-python = ['/opt/homebrew/bin/python3']
+python = ['$PYTHON']
 [host_machine]
 system = '$system'
 EOF
