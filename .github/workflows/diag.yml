@@ -1,0 +1,11 @@
+name: Diag
+on: [workflow_dispatch, push]
+jobs:
+  u:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "ubuntu ok"; date
+  m:
+    runs-on: macos-latest
+    steps:
+      - run: echo "macos ok"; sw_vers; xcodebuild -version
