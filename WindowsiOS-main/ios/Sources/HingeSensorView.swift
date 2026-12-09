@@ -163,22 +163,19 @@ final class HingeObserverViewController: UIViewController {
     private func installHingeObserverIfAvailable() {
         guard !didInstallHinge else { return }
         didInstallHinge = true
-        guard NSClassFromString("UIHingeInteraction") != nil else { return }
-        if #available(iOS 27.1, *) {
-            let interaction = UIHingeInteraction { [weak self] _, update in
-                guard let self else { return }
-                guard let hinge = update.hinge else {
-                    WinIOSBridge.shared.updateHingeStatus(0, angleDegrees: -1.0)
-                    self.onHingeUpdate?(0, nil)
-                    return
-                }
-                let rawStatus = hinge.status.rawValue
-                let deg = Double(hinge.angle) * 180.0 / .pi
-                WinIOSBridge.shared.updateHingeStatus(rawStatus, angleDegrees: deg)
-                self.onHingeUpdate?(rawStatus, deg)
+        // UIHingeInteraction 仅在 iOS 27.1+ SDK 中存在；这里通过 ObjC 运行时动态构造，
+        // 保证工程在 iOS 26.x SDK 上也能编译，运行时类缺失则静默跳过。
+        let installed = WinIOSInstallHingeInteraction(view) { [weak self] status, deg in
+            guard let self else { return }
+            if deg < 0 {
+                WinIOSBridge.shared.updateHingeStatus(0, angleDegrees: -1.0)
+                self.onHingeUpdate?(0, nil)
+            } else {
+                WinIOSBridge.shared.updateHingeStatus(status, angleDegrees: deg)
+                self.onHingeUpdate?(status, deg)
             }
-            view.addInteraction(interaction)
         }
+        if installed == nil { didInstallHinge = false }
     }
 }
 
