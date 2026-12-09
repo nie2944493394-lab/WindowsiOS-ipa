@@ -1,0 +1,21 @@
+name: LabelProbe
+on: [workflow_dispatch, push]
+jobs:
+  l13:
+    runs-on: macos-13
+    steps: [{run: "echo 13; sw_vers"}]
+  l14:
+    runs-on: macos-14
+    steps: [{run: "echo 14; sw_vers"}]
+  l15:
+    runs-on: macos-15
+    steps: [{run: "echo 15; sw_vers"}]
+  l15i:
+    runs-on: macos-15-intel
+    steps: [{run: "echo 15i; sw_vers"}]
+  l26:
+    runs-on: macos-26
+    steps: [{run: "echo 26; sw_vers"}]
+  llat:
+    runs-on: macos-latest
+    steps: [{run: "echo latest; sw_vers"}]
