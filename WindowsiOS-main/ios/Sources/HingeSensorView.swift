@@ -171,8 +171,8 @@ final class HingeObserverViewController: UIViewController {
                 WinIOSBridge.shared.updateHingeStatus(0, angleDegrees: -1.0)
                 self.onHingeUpdate?(0, nil)
             } else {
-                WinIOSBridge.shared.updateHingeStatus(status, angleDegrees: deg)
-                self.onHingeUpdate?(status, deg)
+                WinIOSBridge.shared.updateHingeStatus(Int(status), angleDegrees: deg)
+                self.onHingeUpdate?(Int(status), deg)
             }
         }
         if installed == nil { didInstallHinge = false }
