@@ -9,6 +9,8 @@ jobs:
   build:
     runs-on: macos-14
     timeout-minutes: 90
+    env:
+      ROOT: WindowsiOS-main
     steps:
       - uses: actions/checkout@v4
 
@@ -23,13 +25,13 @@ jobs:
         working-directory: WindowsiOS-main
         run: |
           chmod +x scripts/build_ios_deps.sh
-          ./scripts/build_ios_deps.sh 2>&1 | tail -40
+          ./scripts/build_ios_deps.sh 2>&1 | tail -50
           ls -lh ios/deps/lib || true
 
       - name: Build libwinvm.a
         working-directory: WindowsiOS-main
         run: |
-          make ios-lib 2>&1 | tail -60
+          make ios-lib 2>&1 | tail -80
           ls -lh build/ios/libwinvm.a
 
       - name: Generate Xcode project
@@ -48,7 +50,7 @@ jobs:
             -archivePath ../build/WindowsiOS.xcarchive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
-            archive 2>&1 | tail -80
+            archive 2>&1 | tail -100
 
       - name: Package ipa
         working-directory: WindowsiOS-main
