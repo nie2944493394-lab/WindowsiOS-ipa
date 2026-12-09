@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     timeout-minutes: 90
     env:
       ROOT: WindowsiOS-main
@@ -55,6 +55,14 @@ jobs:
           echo "=== staged ==="
           ls -lh ios/deps/lib || true
           ls ios/deps/include | head -20 || true
+
+          for f in work/ios_deps_build/*.log; do
+            echo "===== $f ====="
+            tail -25 "$f" || true
+          done
+
+          test -f ios/deps/lib/libslirp.a || { echo "MISSING libslirp.a"; exit 1; }
+          test -f ios/deps/lib/libglib-2.0.a || { echo "MISSING libglib-2.0.a"; exit 1; }
 
       - name: Build libwinvm.a
         working-directory: WindowsiOS-main
