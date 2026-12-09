@@ -29,13 +29,37 @@ jobs:
         working-directory: WindowsiOS-main
         run: |
           chmod +x scripts/build_ios_deps.sh
-          ./scripts/build_ios_deps.sh 2>&1 | tail -50
+          set +e
+          ./scripts/build_ios_deps.sh > ../deps.log 2>&1
+          echo "script exit=$?"
+          tail -30 ../deps.log
+          set -e
+
+          PREFIX=work/ios_deps_build/sysroot
+          echo "=== sysroot archives ==="
+          find "$PREFIX" -name "*.a" 2>/dev/null | head -30
+          echo "=== sysroot headers ==="
+          find "$PREFIX/include" -maxdepth 2 -name "libslirp.h" 2>/dev/null
+          find "$PREFIX/include" -maxdepth 2 -name "glib.h" 2>/dev/null
+
+          mkdir -p ios/deps/lib ios/deps/include
+          # 收集所有静态库，不管 meson 装到哪一层子目录
+          find "$PREFIX" -name "*.a" -exec cp -f {} ios/deps/lib/ \; 2>/dev/null || true
+          # 头文件：保持层级 + 同时拍平，兼容 <libslirp.h> 与 <slirp/libslirp.h>
+          if [ -d "$PREFIX/include" ]; then
+            cp -R "$PREFIX/include/." ios/deps/include/ 2>/dev/null || true
+          fi
+          if [ -f ios/deps/include/slirp/libslirp.h ]; then
+            cp -f ios/deps/include/slirp/libslirp.h ios/deps/include/libslirp.h
+          fi
+          echo "=== staged ==="
           ls -lh ios/deps/lib || true
+          ls ios/deps/include | head -20 || true
 
       - name: Build libwinvm.a
         working-directory: WindowsiOS-main
         run: |
-          make ios-lib 2>&1 | tail -80
+          make ios-lib 2>&1 | tail -100
           ls -lh build/ios/libwinvm.a
 
       - name: Generate Xcode project
@@ -54,7 +78,7 @@ jobs:
             -archivePath ../build/WindowsiOS.xcarchive \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
-            archive 2>&1 | tail -100
+            archive 2>&1 | tail -120
 
       - name: Package ipa
         working-directory: WindowsiOS-main
@@ -75,3 +99,7 @@ jobs:
           name: WindowsiOS-ipa
           path: WindowsiOS-main/build/WindowsiOS-unsigned.ipa
           if-no-files-found: warn
+
+      - name: Deps log
+        if: failure()
+        run: tail -60 deps.log || true
