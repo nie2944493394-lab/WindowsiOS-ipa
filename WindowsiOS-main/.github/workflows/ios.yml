@@ -1,0 +1,71 @@
+name: Build WindowsiOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          brew install xcodegen meson ninja pkg-config autoconf automake libtool
+
+      - name: Build iOS deps (libffi + glib + libslirp)
+        working-directory: WindowsiOS-main
+        run: |
+          chmod +x scripts/build_ios_deps.sh
+          ./scripts/build_ios_deps.sh 2>&1 | tail -40
+          ls -lh ios/deps/lib || true
+
+      - name: Build libwinvm.a
+        working-directory: WindowsiOS-main
+        run: |
+          make ios-lib 2>&1 | tail -60
+          ls -lh build/ios/libwinvm.a
+
+      - name: Generate Xcode project
+        working-directory: WindowsiOS-main/ios
+        run: |
+          xcodegen generate
+          ls -la
+
+      - name: Archive (unsigned)
+        working-directory: WindowsiOS-main/ios
+        run: |
+          set -o pipefail
+          xcodebuild -project WindowsiOS.xcodeproj -scheme WindowsiOS \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath ../build/WindowsiOS.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            archive 2>&1 | tail -80
+
+      - name: Package ipa
+        working-directory: WindowsiOS-main
+        run: |
+          set -e
+          APP=build/WindowsiOS.xcarchive/Products/Applications/WindowsiOS.app
+          ls -la "$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          /usr/bin/zip -qry WindowsiOS-unsigned.ipa Payload
+          ls -lh WindowsiOS-unsigned.ipa
+          /usr/bin/unzip -l WindowsiOS-unsigned.ipa | head -15
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: WindowsiOS-ipa
+          path: WindowsiOS-main/build/WindowsiOS-unsigned.ipa
+          if-no-files-found: warn
