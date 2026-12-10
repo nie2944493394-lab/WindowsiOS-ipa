@@ -252,6 +252,41 @@ static void unpack_progress_cb(uint64_t done, uint64_t total, void *opaque) {
     return d;
 }
 
+
+#pragma mark - Bundled machine assets (self-contained ipa)
+
+- (BOOL)seedBundledMachineAssets {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *dir = [self machineDirectory];
+    [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+
+    // Where the build step stages the image: <Bundle>/Machine/...
+    NSString *bundleDir = [NSBundle.mainBundle.resourcePath stringByAppendingPathComponent:@"Machine"];
+    NSArray<NSString *> *names = @[@"code.fd", @"vars.fd", @"windows11.hvsparse"];
+
+    for (NSString *name in names) {
+        NSString *src = [bundleDir stringByAppendingPathComponent:name];
+        NSString *dst = [dir stringByAppendingPathComponent:name];
+        if (![fm fileExistsAtPath:src]) continue;
+
+        // Already seeded at the same size? skip.
+        NSDictionary *sAttrs = [fm attributesOfItemAtPath:src error:nil];
+        NSDictionary *dAttrs = [fm attributesOfItemAtPath:dst error:nil];
+        if (dAttrs && sAttrs && [dAttrs fileSize] == [sAttrs fileSize]) continue;
+
+        [fm removeItemAtPath:dst error:nil];
+        NSError *err = nil;
+        // APFS clone when possible (instant, zero extra space), else copy.
+        if (![fm copyItemAtPath:src toPath:dst error:&err]) {
+            NSLog(@"seedBundledMachineAssets: copy %@ failed: %@", name, err.localizedDescription);
+            return NO;
+        }
+        NSLog(@"seeded %@ (%.1f MB)", name, [sAttrs fileSize] / 1048576.0);
+    }
+    return [self hasProvisionedMachine];
+}
+
+#pragma mark - Machine discovery
 - (NSString *)documentsPath {
     return NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject ?: NSTemporaryDirectory();
 }
