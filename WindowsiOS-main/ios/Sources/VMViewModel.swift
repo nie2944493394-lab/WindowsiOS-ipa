@@ -240,6 +240,11 @@ final class VMViewModel: ObservableObject {
 
     func onAppBecameActive() {
         let b = WinIOSBridge.shared
+        // First launch of a self-contained ipa: pull the bundled disk image and
+        // UEFI firmware into Documents so the VM can boot without sideloading.
+        if !b.hasProvisionedMachine() {
+            _ = b.seedBundledMachineAssets()
+        }
         if !b.isJITLive && b.isDebuggerAttached {
             _ = b.tryAcquireJIT(true)
         }
@@ -253,7 +258,11 @@ final class VMViewModel: ObservableObject {
 
     func startOrRetry() {
         didAutoLaunchAttempt = true
-        WinIOSBridge.shared.prepareAndStart(with: nil)
+        let bridge = WinIOSBridge.shared
+        if !bridge.hasProvisionedMachine() {
+            _ = bridge.seedBundledMachineAssets()
+        }
+        bridge.prepareAndStart(with: nil)
         syncFromBridge()
     }
 
