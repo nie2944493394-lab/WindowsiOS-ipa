@@ -36,6 +36,11 @@ typedef void (^WinIOSStateCallback)(void);
 
 - (BOOL)hasProvisionedMachine;
 - (BOOL)needsSparseUnpack;
+/// Copies code.fd / vars.fd / windows11.hvsparse shipped inside the app bundle
+/// (Resources/Machine) into Documents/Machines/Win11 on first launch, so the ipa
+/// is self-contained and the user never has to sideload a disk image by hand.
+/// Safe to call repeatedly; returns YES when the machine is ready afterwards.
+- (BOOL)seedBundledMachineAssets;
 - (void)prepareAndStartWithLayer:(nullable CAMetalLayer *)layer;
 - (void)bindMetalLayer:(nullable CAMetalLayer *)layer;
 
